@@ -1,0 +1,14 @@
+{
+  "name": "Joe",
+  "duration": 30,
+  "aspect": "9:16",
+  "reveal": "lidar",
+  "brief": "A golden-hour rooftop-balcony selfie vlog that earns the audience's trust for about fourteen seconds, then proves, with one impossible and unmistakably synthetic visual, that none of it was real. The whole thing starts from a single photo of a face.",
+  "badge": "AI-GENERATED",
+  "sample": false,
+  "models": {
+    "claude": "anthropic/claude-sonnet-5.5",
+    "muse": "meta/muse-video-2",
+    "tts": "sonic-3.6"
+  }
+}

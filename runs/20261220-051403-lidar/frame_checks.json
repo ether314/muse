@@ -1,0 +1,34 @@
+[
+  {
+    "t": 0.3,
+    "expect": "Real golden-hour rooftop selfie: the man from @Image1 centered, lips just parting, warm sun on his right cheek, bedsheet hanging nearly still, brick parapet and soft skyline behind, no hands visible."
+  },
+  {
+    "t": 4.5,
+    "expect": "The same man with a relaxed half-smile and a slight eyebrow raise, background still fully photographic."
+  },
+  {
+    "t": 8.8,
+    "expect": "The bedsheet and towels billow in a gust behind him while his eyes glance toward the sheet, the corner of his mouth lifted, framing unchanged."
+  },
+  {
+    "t": 13.5,
+    "expect": "Deadpan face with steady eye contact and one eyebrow slightly raised, the sheet hanging still, the background still completely photographic."
+  },
+  {
+    "t": 16.3,
+    "expect": "Mid-scan: the rooftop behind him is breaking into a glowing point cloud while he stays photoreal and framed identically."
+  },
+  {
+    "t": 19.0,
+    "expect": "The entire background is thin white wireframe on a dark grid, the wireframe sheet and chime still moving, with the photoreal man calmly tilting his head toward the lens."
+  },
+  {
+    "t": 24.3,
+    "expect": "An empty gray void with a faint grid floor and falling digital noise, with the man flattening into a still photographic print with a white border and soft shadow."
+  },
+  {
+    "t": 29.5,
+    "expect": "Final frame: the still photographic print of the reference face fills most of the frame against a slightly brighter gray void, motionless, with very little noise falling."
+  }
+]

@@ -1,12 +1,6 @@
 .env
-runs/
+.env.*
+!.env.example
 __pycache__/
 *.pyc
-inputs/
-previews/
 .venv/
-# generated video and audio: they carry a real face and a cloned voice
-*.mp4
-*.mov
-*.mp3
-*.wav

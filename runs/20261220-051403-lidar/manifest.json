@@ -1,0 +1,24 @@
+[
+  {
+    "at": "2026-12-20T05:14:45",
+    "step": "voice",
+    "voice_id": "55e8e671-7e46-4a15-9b53-4955c92aec0c",
+    "speech_end_s": 27.96
+  },
+  {
+    "at": "2026-12-20T05:16:10",
+    "step": "probe",
+    "job_id": "gen-vid-1797761724-NfBpb1LnUlG3ASHBDgQD",
+    "voice_reference": "data_url",
+    "cost_usd": 0.3168,
+    "file": "probe.mp4"
+  },
+  {
+    "at": "2026-12-20T05:18:57",
+    "step": "probe",
+    "job_id": "gen-vid-1797761900-PJI7C9EJR9oTkJfLPfbI",
+    "voice_reference": "data_url",
+    "cost_usd": 0.3168,
+    "file": "probe.mp4"
+  }
+]

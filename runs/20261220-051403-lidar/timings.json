@@ -1,0 +1,43 @@
+{
+  "lead_in": 0.5,
+  "duration": 30,
+  "speech_end": 27.96,
+  "spans": [
+    {
+      "id": 1,
+      "start": 0.5,
+      "end": 5.06,
+      "text": "Okay, quick vlog. Sunset, no plans, zero emails."
+    },
+    {
+      "id": 2,
+      "start": 5.46,
+      "end": 11.22,
+      "text": "Look at that orange light. My neighbor's bedsheet is losing a fight with the wind. Respect."
+    },
+    {
+      "id": 3,
+      "start": 11.92,
+      "end": 14.96,
+      "text": "Believable, right? Yeah. Small problem."
+    },
+    {
+      "id": 4,
+      "start": 15.56,
+      "end": 21.16,
+      "text": "None of this is real. The roof. The sheet. Even my voice is synthetic."
+    },
+    {
+      "id": 5,
+      "start": 21.76,
+      "end": 25.36,
+      "text": "Everything here grew from one photo of a face."
+    },
+    {
+      "id": 6,
+      "start": 25.96,
+      "end": 27.96,
+      "text": "If it looks real, look again."
+    }
+  ]
+}

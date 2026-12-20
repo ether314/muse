@@ -1,0 +1,46 @@
+[
+  {
+    "t": 3.6,
+    "expect": "Frame one is already moving: the phone is settling at arm's length and steadies within half a second, while the speaker's eyes lift from their own image on the screen to the lens. A quick breath in through the nose, a small conspiratorial smile, and they start talking at once. Eyebrows flick up on 'fake'; a tiny nod on 'Spot it.'"
+  },
+  {
+    "t": 5.8,
+    "expect": "On 'sunset' they tip their head toward the low sun at frame-right, and its flare washes the lens for a moment while the exposure dips and recovers. On 'laundry' they glance back over their shoulder as a gust fills the bedsheet on the line; the same gust moves their collar and hair. Eyes return to the lens."
+  },
+  {
+    "t": 8.9,
+    "expect": "They look across at the pigeon on the parapet at frame-left. It cocks its head and stares straight into the camera. The speaker laughs once, shoulders bouncing, then turns back to the lens with narrowed eyes and a crooked smile on 'suspicious'."
+  },
+  {
+    "t": 10.1,
+    "expect": "Eyebrows up, chin dipped, a patient half-smile held on the lens. One natural blink. Behind them everything carries on as normal."
+  },
+  {
+    "t": 11.5,
+    "expect": "The smile drains to a calm deadpan. A slow breath out through the nose, then they say it quietly without blinking. As they say it the breeze dies: the sheet hangs limp, the hair settles, the street noise thins out. They hold eye contact."
+  },
+  {
+    "t": 12.7,
+    "expect": "A small lean toward the lens and one raised eyebrow. The world is still completely normal and photographic."
+  },
+  {
+    "t": 15.1,
+    "expect": "Exactly on 'out' the sun switches off like a lamp. Within half a second it is full night: deep navy sky, lit windows across the skyline, the string of bulbs along the parapet now glowing warm. The camera reacts like a phone at night: the exposure jumps, fine low-light grain appears and detail softens slightly. The speaker, in the same position and framing, is lit by the warm bulbs from frame-left and the cool glow of the phone screen. They glance up at the dark sky and back with a small satisfied smirk."
+  },
+  {
+    "t": 18.0,
+    "expect": "On 'snow' thick, slow snowflakes begin to fall through the bulb light. They land and stay in the speaker's hair and on their shoulders, and their breath shows as vapor. They look up, blink as a flake lands on their lashes, let out a shivery 'brr' that fogs in the air, and grin in disbelief back at the lens."
+  },
+  {
+    "t": 20.8,
+    "expect": "They close their eyes on 'And'. Exactly on 'cut' the whole set is deleted in a single frame: roof, bulbs, skyline, sky and falling snow are gone, replaced by an endless seamless pale-gray void with flat, shadowless light. Only the speaker remains, in the same framing, a few snowflakes still melting in their hair. They open their eyes. Every background sound has stopped."
+  },
+  {
+    "t": 25.5,
+    "expect": "In the empty void they speak plainly to the lens: a tiny shake of the head on each 'no', raised eyebrows on 'one photo'. The last snowflakes in their hair melt away. No background, no horizon, no shadows."
+  },
+  {
+    "t": 29.7,
+    "expect": "A low, amused 'hmm' with a slow one-sided smile, then one raised eyebrow on 'Looks real?'. Exactly on 'again' the rooftop is back in a single frame, exactly as it was in the first second: golden hour, the low sun at frame-right, the sheet lifting on the line, the pigeon on the parapet. The speaker holds a small conspiratorial smile on the lens for a beat, then their eyes drop to their own image on the screen, which is exactly where the video began, so the last frame matches the first."
+  }
+]

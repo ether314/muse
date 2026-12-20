@@ -1,0 +1,44 @@
+[
+  {
+    "at": "2026-12-20T06:07:17",
+    "step": "voice",
+    "voice_id": "55e8e671-7e46-4a15-9b53-4955c92aec0c",
+    "speech_end_s": 27.72
+  },
+  {
+    "at": "2026-12-20T06:07:57",
+    "step": "voice",
+    "voice_id": "55e8e671-7e46-4a15-9b53-4955c92aec0c",
+    "speech_end_s": 28.12
+  },
+  {
+    "at": "2026-12-20T06:09:59",
+    "step": "voice",
+    "voice_id": "55e8e671-7e46-4a15-9b53-4955c92aec0c",
+    "speech_end_s": 28.12
+  },
+  {
+    "at": "2026-12-20T06:23:18",
+    "step": "voice",
+    "voice_id": "55e8e671-7e46-4a15-9b53-4955c92aec0c",
+    "speech_end_s": 28.24
+  },
+  {
+    "at": "2026-12-20T07:54:07",
+    "step": "video",
+    "job_id": "gen-vid-1797771088-2Nw8Ti8BlKZJRXINYRsU",
+    "voice_reference": "data_url",
+    "cost_usd": 2.376,
+    "file": "muse_raw.mp4"
+  },
+  {
+    "at": "2026-12-20T07:56:04",
+    "step": "finish",
+    "outputs": [
+      "final_native.mp4",
+      "final_joe.mp4"
+    ],
+    "fitted": true,
+    "worst_lip_offset_s": 0.25
+  }
+]

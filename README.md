@@ -106,15 +106,15 @@ and in the rehearsal a line asked for at 119% to 150% speed came back within a f
 ## Setup
 
 ```powershell
-cd vlog-pipeline
+cd muse
 pip install -r requirements.txt     # just `requests`; ffmpeg must be on PATH
-copy .env.example .env              # then fill in the two keys
+copy .env.example .env              # then fill in the two keys (or set them as real environment variables)
 python vlog.py voices               # prints Joe's voice id -> put it in .env as CARTESIA_VOICE_ID
 ```
 
 ## Run it
 
-Your starting photo is staged in `inputs/` (git-ignored): `face_original.webp`, `face.png` (a 4:5 face-centered
+Your starting photo is staged in `inputs/` (`workspace` branch only): `face_original.webp`, `face.png` (a 4:5 face-centered
 crop that gives Muse a bigger, cleaner identity reference) and `hero_plan.json` (the house script with the cast
 description written for that photo).
 
@@ -161,7 +161,7 @@ origin allowlist, cue routing, caption timing, the split screen, the 1080x1920 o
 rebuilt voice's sound is checked to land where the video speaks, a laugh gives way when there is no room, and
 re-recording runs only when asked for and its takes are dropped when they fit worse).
 
-**Verified live (Dec 20, 2026):** the clips named under `previews/` are not in this repository, because they show a
+**Verified live (Dec 20, 2026):** the clips named under `previews/` are on the `workspace` branch only (`main` is code only), because they show the author's
 real face and a cloned voice.
 
 - Two 4-second probes of the *earlier* script ($0.3168 each): Muse accepted the face (`image_url` data URL) and the
@@ -196,7 +196,7 @@ all of them. What that one take got wrong:
   "Let it snow."). The rooftop also dissolved back during the last line rather than on "again", and the last frame
   does not match the first, so the loop is soft.
 - Some frames draw one upper tooth right of centre chipped or missing, and a magenta flare patch sits on the hair
-  when the sun is near the head. Both can be repaired in post without a new render.
+  when the sun is near the head. Both can be repaired in post without a new render (see `HANDOFF.md`).
 - Voice matching on the full render: 24 phrases were moved (75% to 140% speed) and every line measured within
   0.25s of the video's own speech, apart from the repeated line above.
 
@@ -260,4 +260,7 @@ vlogkit/align.py     word timing, captions, split-screen timing, fitting the voi
 vlogkit/media.py     ffmpeg: voice assembly and rebuilding, sound mix, phone masters, captions
 vlogkit/pipeline.py  the steps
 tests/               mock servers + tests            examples/   house plan + prompt
+HANDOFF.md           state of the hero render and what to fix next (workspace branch)
+retouch-prototypes/  scratch scripts for the tooth fix; need numpy + opencv-python (workspace branch)
+inputs/ runs/ previews/   the author's photo, renders and clips (workspace branch only)
 ```

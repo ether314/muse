@@ -1,0 +1,14 @@
+{
+  "name": "Joe",
+  "duration": 30,
+  "aspect": "9:16",
+  "reveal": "director",
+  "brief": "A golden-hour rooftop selfie filmed on a phone opens with a game: one thing in this video is fake, spot it. For about fourteen seconds everything looks boringly real. Then the speaker admits the fake thing is them, and proves it by giving the world three short commands that it obeys instantly. The whole thing started as a single photo of a face.",
+  "badge": "AI-GENERATED",
+  "sample": false,
+  "models": {
+    "claude": "anthropic/claude-sonnet-5.5",
+    "muse": "meta/muse-video-2",
+    "tts": "sonic-3.6"
+  }
+}

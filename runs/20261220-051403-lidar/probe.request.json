@@ -1,0 +1,22 @@
+{
+  "model": "meta/muse-video-2",
+  "prompt": "FORMAT: 4-second vertical 9:16 phone selfie vlog, one continuous take in real time, no cuts.\nCAST (locked): the person in @Image1: young adult man with short dark brown-black hair, light skin tone, light stubble and mustache with a short beard, no glasses, black collared shirt printed with neon-outlined pineapples and citrus slices over a light collar, thin gold chain necklace, calm neutral closed-mouth expression, matching the reference exactly in face, hair, skin tone and clothing, identical in every second. Exactly one person in frame. The phone-holding arm and the free hand stay out of frame; no hands are visible and no props are handled.\nSETTING: a rooftop balcony at golden hour, about 6:40 pm: low warm sun from camera-right at shoulder height, brick parapet, a clothesline with a white bedsheet and two dish towels behind the speaker, a small water tower and a soft out-of-focus apartment skyline beyond, a metal wind chime hanging at frame-left. Front-camera selfie, vertical 9:16, 24mm-equivalent lens, arm's-length distance, chest-up framing, one person only, no hands in frame, nothing handled. The camera stays locked at the same height and distance for the whole take and ends in the identical framing. The speaker faces the lens throughout, mouth unobstructed, head movement slow..\nCAMERA: front phone camera (about 24mm equivalent) at arm's length, face and shoulders centered, gentle natural hand-held sway, no zoom, subtle auto-exposure breathing and fine sensor grain. The camera stays on the face the whole time.\nPERFORMANCE: facing the lens, mouth unobstructed, expressive but slow head movement, natural blinks; every emotion is shown through a visible action.\nAUDIO: The dialogue is the supplied voice track @Audio1; lips match it word for word, in sync. Room tone and effects: Audio always on, no music. Rooftop room tone: gentle warm wind, faint distant street traffic, a far-off dog bark, soft cloth flaps from the bedsheet, a small metal wind chime ringing on the gust at about 0:08. The wind drops to near silence at the turn. As the world is scanned away, a quiet digital shimmer and rising hum, with the cloth flaps and chime continuing in a thinner, glassy tone. In the void, a soft airy hush with a faint rain-like patter of noise that thins to near silence at the final hold.. No music.\nTIMELINE:\n0.0-4.0s (hook): 0:00-0:03. Start: speaker centered, facing the lens, warm sun lighting the right side of the face, neutral mouth. End: a relaxed half-smile and a small eyebrow raise as if starting the vlog, with a soft breeze barely moving the hair. No hands visible. Behind: the bedsheet hangs almost still. The speaker says, mouth matching exactly: \"Okay, quick vlog. Sunset, no plans, zero emails.\"",
+  "duration": 4,
+  "resolution": "720p",
+  "aspect_ratio": "9:16",
+  "generate_audio": true,
+  "input_references": [
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "data:image/jpeg;base64,<376719 chars>"
+      }
+    },
+    {
+      "type": "audio_url",
+      "audio_url": {
+        "url": "data:audio/mpeg;base64,<65283 chars>"
+      }
+    }
+  ]
+}
