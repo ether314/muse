@@ -1,0 +1,40 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Arial,77,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,70,151,538,1
+Style: Punch,Arial,111,&H0000E6FF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,8,3,2,70,151,538,1
+Style: Badge,Arial,40,&H00FFFFFF,&H000000FF,&H00000000,&H70000000,-1,0,0,0,100,100,2,0,3,8,0,7,65,24,259,1
+Style: Tag,Arial,46,&H00FFFFFF,&H000000FF,&H00000000,&H70000000,-1,0,0,0,100,100,2,0,3,8,0,7,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.51,0:00:00.89,Cap,,0,0,0,,Okay, one thing
+Dialogue: 1,0:00:00.89,0:00:01.51,Cap,,0,0,0,,in this video
+Dialogue: 1,0:00:01.51,0:00:02.81,Cap,,0,0,0,,is fake
+Dialogue: 1,0:00:03.07,0:00:03.19,Cap,,0,0,0,,Spot it
+Dialogue: 1,0:00:03.19,0:00:04.52,Cap,,0,0,0,,The sunset?
+Dialogue: 1,0:00:04.52,0:00:05.84,Cap,,0,0,0,,The laundry?
+Dialogue: 1,0:00:06.33,0:00:07.53,Cap,,0,0,0,,That pigeon?
+Dialogue: 1,0:00:07.53,0:00:09.46,Cap,,0,0,0,,He's a little
+Dialogue: 1,0:00:09.46,0:00:10.25,Cap,,0,0,0,,suspicious
+Dialogue: 1,0:00:10.41,0:00:11.29,Cap,,0,0,0,,Give up?
+Dialogue: 2,0:00:11.67,0:00:12.96,Punch,,0,0,0,,{\fscx82\fscy82\t(0,110,\fscx100\fscy100)}IT'S ME.
+Dialogue: 1,0:00:12.96,0:00:13.96,Cap,,0,0,0,,Watch this
+Dialogue: 2,0:00:14.36,0:00:15.70,Punch,,0,0,0,,{\fscx82\fscy82\t(0,110,\fscx100\fscy100)}LIGHTS OUT
+Dialogue: 2,0:00:15.70,0:00:17.35,Punch,,0,0,0,,{\fscx82\fscy82\t(0,110,\fscx100\fscy100)}LET IT SNOW
+Dialogue: 2,0:00:19.65,0:00:20.57,Punch,,0,0,0,,{\fscx82\fscy82\t(0,110,\fscx100\fscy100)}CUT.
+Dialogue: 1,0:00:20.57,0:00:21.67,Cap,,0,0,0,,No roof
+Dialogue: 1,0:00:21.73,0:00:22.33,Cap,,0,0,0,,no camera
+Dialogue: 1,0:00:22.33,0:00:23.01,Cap,,0,0,0,,Just one photo
+Dialogue: 1,0:00:23.01,0:00:24.58,Cap,,0,0,0,,and an AI voice
+Dialogue: 2,0:00:24.77,0:00:27.21,Punch,,0,0,0,,{\fscx82\fscy82\t(0,110,\fscx100\fscy100)}LOOKS REAL?\NLOOK AGAIN.
+Dialogue: 3,0:00:22.38,0:00:24.72,Tag,,0,0,0,,{\an1\pos(239,769)}INPUT: 1 PHOTO
+Dialogue: 3,0:00:22.38,0:00:24.72,Tag,,0,0,0,,{\an7\pos(239,837)}OUTPUT: AI VIDEO
+Dialogue: 4,0:00:11.62,0:00:22.38,Badge,,0,0,0,,AI-GENERATED
+Dialogue: 4,0:00:24.72,0:00:27.21,Badge,,0,0,0,,AI-GENERATED

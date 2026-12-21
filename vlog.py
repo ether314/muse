@@ -7,7 +7,9 @@
   python vlog.py direct                      Claude writes the timecoded Muse prompt
   python vlog.py probe                       4-second ~$0.32 test of face + voice references
   python vlog.py video                       full render (asks before spending)
+  python vlog.py retouch                     repair teeth / add snow / cut dead air in the render (no new Muse call)
   python vlog.py finish                      phone-ready 1080x1920 cuts: captions, AI badge, photo split screen
+  python vlog.py finish --source muse_edit.mp4   the same, from the retouched copy (files get an _edit tag)
   python vlog.py critique                    Claude reviews keyframes and revises the prompt
   python vlog.py run --face face.png         everything above in order
 """
@@ -54,6 +56,10 @@ def build_parser() -> argparse.ArgumentParser:
                        help="first record again the lines the video speaks at a clearly different pace (off by default)")
         p.add_argument("--dry-voice", action="store_true",
                        help="final_joe.mp4 gets the voice alone, without the video's own sound under it")
+        p.add_argument("--source", default="muse_raw.mp4",
+                       help="picture to finish, inside the run folder (e.g. muse_edit.mp4 from `retouch`)")
+        p.add_argument("--tag", default=None,
+                       help="added to the output names, e.g. final_joe_edit.mp4 (default: from --source, none for muse_raw.mp4)")
 
     p = sub.add_parser("voices", help="list Cartesia voices your key can use")
     p.add_argument("--query", default=None, help="filter by name (default: the configured voice name)")
@@ -75,6 +81,12 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--yes", action="store_true", help="skip the spend confirmation")
         if name == "video":
             p.add_argument("--allow-native-voice", action="store_true", help="if the voice reference is rejected, render with Muse's own voice")
+
+    p = sub.add_parser("retouch", help="repair teeth, add snow, cut dead air in a finished render (no new Muse call)")
+    add_run(p)
+    p.add_argument("--config", default="retouch.json", help="zone file inside the run folder")
+    p.add_argument("--source", default="muse_raw.mp4", help="video to repair, inside the run folder")
+    p.add_argument("--out", default="muse_edit.mp4", help="name of the repaired copy")
 
     p = sub.add_parser("finish", help="phone-ready final cuts")
     add_run(p)
@@ -103,10 +115,13 @@ def main(argv: list[str] | None = None) -> int:
     st = Settings.from_env()
 
     def finish(run):
+        tag = args.tag
+        if tag is None:       # an edited source names its own outputs; the original keeps the plain names
+            tag = "" if args.source == "muse_raw.mp4" else Path(args.source).stem.removeprefix("muse_")
         return pl.step_finish(
             st, run, captions=args.captions, receipt=not args.no_receipt, badge_from=args.badge_from,
             stt=not args.no_stt, upscale=not args.no_upscale,
-            fit=not args.no_fit, bed=not args.dry_voice, revoice=args.revoice,
+            fit=not args.no_fit, bed=not args.dry_voice, revoice=args.revoice, source=args.source, tag=tag,
         )
 
     def plan():
@@ -139,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "video":
             pl.step_video(st, pl.Run.open(args.run), audio_url=args.audio_url,
                           allow_native_voice=args.allow_native_voice, yes=args.yes)
+        elif args.cmd == "retouch":
+            pl.step_retouch(st, pl.Run.open(args.run), config=args.config, source=args.source, out=args.out)
         elif args.cmd == "finish":
             finish(pl.Run.open(args.run))
         elif args.cmd == "critique":

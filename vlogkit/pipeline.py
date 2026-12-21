@@ -443,7 +443,7 @@ def _revoice(st: Settings, run: Run, plan: dict, tempos: dict[int, float], durat
 
 def _fit_voice(
     st: Settings, run: Run, plan: dict, spans: list[dict], track_words: list[dict], video_words: list[dict],
-    duration: float, *, bed: bool, revoice: bool,
+    duration: float, *, bed: bool, revoice: bool, video: str = "muse_raw.mp4",
 ) -> dict | None:
     """The Cartesia voice, rebuilt so every phrase sits on the video's own speech (voice_fitted.wav).
     None if nothing could be placed."""
@@ -481,7 +481,7 @@ def _fit_voice(
     under = None
     if bed:
         windows = align.duck_windows(pieces, video_words)
-        steady = media.sound_levels(media.ambience(run.p("muse_raw.mp4"), run.p("ambience.wav")))
+        steady = media.sound_levels(media.ambience(run.p(video), run.p("ambience.wav")))
         under = {
             "windows": windows, "duck_db": BED_DUCK_DB,
             "voice_db": align.level_gap(video_sound[1], fitted_sound[1]),
@@ -505,8 +505,14 @@ def step_finish(
     fit: bool = True,
     bed: bool = True,
     revoice: bool = False,
+    source: str = "muse_raw.mp4",
+    tag: str = "",
 ) -> list[Path]:
     """Phone-ready masters: 1080 wide, text inside the platform-safe area, loudness set for mobile.
+
+    `source` is the picture to finish (muse_raw.mp4, or an edited copy such as muse_edit.mp4 from the
+    `retouch` step). A `tag` is added to the output names (final_native_edit.mp4) so a finished cut
+    from another source is never overwritten.
 
     final_native.mp4 keeps the video's own voice (lips in sync by construction).
     final_joe.mp4 carries the real Cartesia voice. The video model speaks the lines with its own
@@ -519,8 +525,9 @@ def step_finish(
     media.need_ffmpeg()
     meta, plan = run.read_json("run.json"), run.read_json("plan.json")
     spans = run.read_json(run.need("timings.json", "voice").name)["spans"]
-    run.need("muse_raw.mp4", "video")
-    info = media.probe(run.p("muse_raw.mp4"))
+    run.need(source, "video" if source == "muse_raw.mp4" else "retouch")
+    suffix = f"_{tag}" if tag else ""
+    info = media.probe(run.p(source))
     duration = info["duration"]
     width, height = media.output_size(info["width"] or 720, info["height"] or 1280, upscale)
     planned = align.planned_words(plan, spans)
@@ -540,7 +547,7 @@ def step_finish(
     track_words, track_heard = timed("track", media.extract_audio(run.need("voice.wav", "voice"), run.p("stt_track.wav")))
     native_words, native_heard = planned, False
     if info["has_audio"]:
-        native_words, native_heard = timed("video", media.extract_audio(run.p("muse_raw.mp4"), run.p("stt_video.wav")))
+        native_words, native_heard = timed("video", media.extract_audio(run.p(source), run.p("stt_video.wav")))
 
     if track_heard and native_heard:      # each performance shows where the other's timestamps swallowed a pause
         native_words, track_words = (
@@ -550,7 +557,7 @@ def step_finish(
     joe = None
     if fit and track_heard and native_heard:
         say("Moving the Cartesia voice onto the video's lips...")
-        joe = _fit_voice(st, run, plan, spans, track_words, native_words, duration, bed=bed, revoice=revoice)
+        joe = _fit_voice(st, run, plan, spans, track_words, native_words, duration, bed=bed, revoice=revoice, video=source)
     cuts = [("native", None, native_words, None)]
     cuts.append(("joe", joe["audio"], joe["words"], joe["bed"]) if joe else ("joe", "voice.wav", track_words, None))
 
@@ -571,12 +578,12 @@ def step_finish(
                 (*window, 7, box["x"] + inset, box["bottom"] + inset, "OUTPUT: AI VIDEO"),
             ]
         media.write_ass(
-            run.p(f"captions_{stem}.ass"), events=events, badge=meta.get("badge") or None, duration=duration,
+            run.p(f"captions_{stem}{suffix}.ass"), events=events, badge=meta.get("badge") or None, duration=duration,
             width=width, height=height, badge_from=align.badge_time(plan, words, badge_from), labels=labels,
             badge_hide=window if split else None,
         )
         outputs.append(media.finalize(
-            workdir=run.dir, video="muse_raw.mp4", out=f"final_{stem}.mp4", audio=audio, ass=f"captions_{stem}.ass",
+            workdir=run.dir, video=source, out=f"final_{stem}{suffix}.mp4", audio=audio, ass=f"captions_{stem}{suffix}.ass",
             upscale=upscale, comment=AI_NOTE, bed=under,
             receipt={"image": "face.jpg", "start": window[0], "end": window[1]} if split else None,
         ))
@@ -587,11 +594,12 @@ def step_finish(
     else:
         measured = [(row["line_id"], row["offset"]) for row in before]
     worst = max((abs(offset) for _, offset in measured), default=None)
-    run.write_json("sync_report.json", {
+    run.write_json(f"sync_report{suffix}.json", {
         "fitted": bool(joe), "worst_offset_s": worst, "lines": joe["match"] if joe else before,
         "before_fit": before, "pieces": joe["pieces"] if joe else [], "voice_source": joe["source"] if joe else "voice.wav",
     })
-    run.log({"step": "finish", "outputs": [o.name for o in outputs], "fitted": bool(joe), "worst_lip_offset_s": worst})
+    run.log({"step": "finish", "source": source, "outputs": [o.name for o in outputs], "fitted": bool(joe),
+             "worst_lip_offset_s": worst})
     say(f"\nFinished cuts for phones ({width}x{height}, captions inside the app-safe area):")
     say(f"  {outputs[0]}   <- the video's own voice; lips are in sync by construction")
     if joe:
@@ -606,10 +614,10 @@ def step_finish(
         elif worst > SYNC_LIMIT:
             late = ", ".join(str(n) for n in sorted({n for n, offset in measured if abs(offset) > SYNC_LIMIT}))
             say(f"  Measured on the finished audio: up to {worst:.2f}s off the video's own speech (line {late}). "
-                f"Check those lines by eye; {outputs[0].name} is the safe cut.  (details: sync_report.json)")
+                f"Check those lines by eye; {outputs[0].name} is the safe cut.  (details: sync_report{suffix}.json)")
         else:
             say(f"  Measured on the finished audio: within {worst:.2f}s of the video's own speech on "
-                f"{len({n for n, _ in measured})} of {len(joe['match'])} lines.  (details: sync_report.json)")
+                f"{len({n for n, _ in measured})} of {len(joe['match'])} lines.  (details: sync_report{suffix}.json)")
         for piece in joe["pieces"]:
             if piece["guessed"] and not piece["cue"]:
                 say(f'  note: "{piece["text"]}" was not recognized in the video, so its place is an estimate.')
@@ -623,10 +631,40 @@ def step_finish(
             say("Lip sync of the Cartesia track could not be measured; compare the two cuts by eye.")
         elif worst > SYNC_LIMIT:
             say(f"Lip sync: the video speaks up to {worst:.2f}s away from the Cartesia track, so "
-                f"{outputs[1].name} will drift. Post {outputs[0].name}.  (details: sync_report.json)")
+                f"{outputs[1].name} will drift. Post {outputs[0].name}.  (details: sync_report{suffix}.json)")
         else:
             say(f"Lip sync: the Cartesia track is within {worst:.2f}s of the video's own speech on every line.")
     return outputs
+
+
+# --------------------------------------------------------------------------- 5b. retouch
+def step_retouch(st: Settings, run: Run, *, config: str = "retouch.json", source: str = "muse_raw.mp4",
+                 out: str = "muse_edit.mp4") -> Path:
+    """Repair a finished render without a new Muse call (no paid request is made).
+
+    The zone file (retouch.json in the run folder) lists head-locked tooth zones, an optional snow layer and
+    an optional span to cut out; see README, "Repairing a render". The result is a near-lossless copy,
+    muse_edit.mp4, that `finish --source muse_edit.mp4` turns into the phone cuts."""
+    from . import retouch
+
+    media.need_ffmpeg()
+    if not run.p(config).is_file():
+        raise ConfigError(f"{config} is missing in {run.dir.name}. It lists the tooth zones, an optional snow layer "
+                          "and an optional cut (see README, 'Repairing a render').")
+    source_path = run.need(source, "video")
+    cfg = run.read_json(config)
+    say(f"Retouching {source} -> {out} (no new Muse call)...")
+    try:
+        report = retouch.retouch_video(source_path, run.p(out), cfg, say=say)
+    except (RuntimeError, ValueError) as err:
+        raise ConfigError(str(err)) from err
+    run.log({"step": "retouch", "source": source, "out": out, **report})
+    cut = report["cut"]
+    say(f"Wrote {run.p(out)}: {report['frames_out']} frames ({report['frames_out'] / report['fps']:.2f}s)"
+        + (f", frames {cut[0]}-{cut[1] - 1} cut out" if cut else "")
+        + f", {report['zones']} tooth zone(s)" + (", snow layer" if report["snow"] else "") + ".")
+    say(f"Next: python vlog.py finish --source {out}")
+    return run.p(out)
 
 
 # --------------------------------------------------------------------------- 6. critique

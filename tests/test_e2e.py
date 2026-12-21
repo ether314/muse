@@ -262,6 +262,41 @@ class PipelineTest(unittest.TestCase):
         badge = next(line for line in ass.splitlines() if line.endswith("AI-GENERATED"))
         self.assertIn(",0:00:00.00,", badge)
 
+    def test_finish_can_work_from_an_edited_copy_and_leaves_the_first_cuts_alone(self):
+        for step in (["plan", "--face", str(self.face), "--sample"], ["voice", "--no-claude"], ["direct", "--no-claude"],
+                     ["video", "--yes"]):
+            self.assertEqual(self.cli(*step).returncode, 0)
+        run = self.latest_run()
+        first = self.cli("finish", "--no-stt", "--no-upscale")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        original = (run / "final_native.mp4").read_bytes()
+        original_report = (run / "sync_report.json").read_bytes()
+
+        # Without the edited copy the step says which step makes it, and nothing is written.
+        missing = self.cli("finish", "--source", "muse_edit.mp4", "--no-stt", "--no-upscale")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("retouch", missing.stdout + missing.stderr)
+        self.assertFalse((run / "final_native_edit.mp4").exists())
+
+        # A shorter copy, as `retouch` would write it: the tag comes from the file name ("muse_edit.mp4" -> "edit").
+        ffmpeg("-i", str(run / "muse_raw.mp4"), "-t", "25", "-c", "copy", str(run / "muse_edit.mp4"))
+        out = self.cli("finish", "--source", "muse_edit.mp4", "--no-stt", "--no-upscale")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        for name in ("final_native_edit.mp4", "final_joe_edit.mp4", "captions_native_edit.ass", "captions_joe_edit.ass",
+                     "sync_report_edit.json"):
+            self.assertTrue((run / name).exists(), name)
+        self.assertEqual((run / "final_native.mp4").read_bytes(), original)        # the first cuts are untouched
+        self.assertEqual((run / "sync_report.json").read_bytes(), original_report)
+        length = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                       str(run / "final_native_edit.mp4")], capture_output=True, text=True).stdout)
+        self.assertAlmostEqual(length, 25.0, delta=0.7)                            # it was cut from the shorter source
+
+        # An explicit tag names the outputs, so two edits can sit side by side.
+        again = self.cli("finish", "--source", "muse_edit.mp4", "--tag", "alt", "--no-stt", "--no-upscale")
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertTrue((run / "final_native_alt.mp4").exists())
+        self.assertTrue((run / "final_native_edit.mp4").exists())
+
     def test_lines_are_re_recorded_when_the_video_speaks_at_another_pace(self):
         import json
         from unittest import mock as umock
@@ -500,7 +535,7 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("$2.40", out.stdout)
 
     def test_every_subcommand_has_working_help(self):
-        for cmd in ("voices", "plan", "voice", "direct", "probe", "video", "finish", "critique", "estimate", "run"):
+        for cmd in ("voices", "plan", "voice", "direct", "probe", "video", "retouch", "finish", "critique", "estimate", "run"):
             out = self.cli(cmd, "--help")
             self.assertEqual(out.returncode, 0, f"{cmd}: {out.stderr}")
 

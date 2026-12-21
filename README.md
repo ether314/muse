@@ -108,6 +108,7 @@ and in the rehearsal a line asked for at 119% to 150% speed came back within a f
 ```powershell
 cd muse
 pip install -r requirements.txt     # just `requests`; ffmpeg must be on PATH
+pip install numpy opencv-python     # optional: only for the `retouch` step (repairing a render in post)
 copy .env.example .env              # then fill in the two keys (or set them as real environment variables)
 python vlog.py voices               # prints Joe's voice id -> put it in .env as CARTESIA_VOICE_ID
 ```
@@ -127,6 +128,8 @@ python vlog.py direct --no-claude      # the timecoded Muse prompt, built from t
 python vlog.py probe                   # optional 4s test, about $0.32
 python vlog.py video                   # full 30s, about $2.40 (asks first)
 python vlog.py finish                  # the two phone-ready cuts
+python vlog.py retouch                 # optional: repair teeth, cut a stretch, add snow in post (no new Muse call)
+python vlog.py finish --source muse_edit.mp4   # the phone cuts again, from the edited video
 python vlog.py critique                # Claude grades keyframes and drafts a revised prompt
 ```
 
@@ -139,6 +142,43 @@ Without Claude: `python vlog.py run --face inputs/face.png --sample --no-claude`
 | Claude (up to 4 small calls), Cartesia (11 short lines, 2 or 3 transcriptions, a few re-recorded lines) | pennies |
 
 Paid video calls always ask first (or need `--yes`) and refuse to run non-interactively without it.
+
+## Repairing a render (no new Muse call)
+
+A take can have a tooth drawn wrong or a stretch you would rather cut. `retouch` fixes those from the render you
+already paid for. It writes `muse_edit.mp4` next to `muse_raw.mp4` and never changes the original. It needs two extra
+packages (`pip install numpy opencv-python`); the rest of the pipeline still needs only `requests` and ffmpeg.
+
+```powershell
+python vlog.py retouch --run runs/<id>                         # reads runs/<id>/retouch.json, writes muse_edit.mp4
+python vlog.py finish --run runs/<id> --source muse_edit.mp4   # final_native_edit.mp4 and final_joe_edit.mp4
+```
+
+`finish --source` listens to the edited video again (a few cents of transcription) and rebuilds the captions, the
+voice match and both cuts from it. Its outputs carry a tag taken from the file name (`_edit`; change it with
+`--tag`), so the first cuts are never overwritten.
+
+`retouch.json` has three optional parts. Frame numbers are 0-based indexes into the source (frame = seconds x 24).
+
+- `zones`: tooth repair. Each zone gives a frame range (`k0` to `k1`), a reference frame (`ref`), a tracking `box`
+  over the nose and cheeks (not the mouth), the mouth window `win`, and the rectangles `wide`, `notch`, `odd` and
+  `smooth` around the bad tooth. The head is tracked rigidly and the mouth is read in head-locked coordinates. The
+  odd tooth's outline is cleaned up (gaps closed, spikes and stray specks removed, a dark notch partly bridged and
+  shaded) and blended back with a short fade in and out. The Lab limits that tell a tooth from a lip or the dark of
+  the mouth can be set per zone (`a_max`, `l_min`, ...); night footage needs different ones than daylight.
+- `cut`: `{"from": 336, "to": 403, "fade": 0.12}` removes frames 336 to 402 from the picture and the same stretch
+  from the sound, with a short crossfade.
+- `snow`: a deterministic layer of fine falling flakes (`start`, `end`, `fade_in`, `fade_out`, `count`), shown only
+  over the blue sky and buildings and never on the speaker. It is added on top of whatever snow the video already
+  has. It is a synthetic addition, so say so if you describe the video.
+
+To choose frames, make contact sheets and close-ups with `frame_sheet.py` and `crops.py` in `retouch-prototypes/`
+(workspace branch). The repair cleans up a shape; it does not draw a new tooth, so judge it at the size people will
+watch, on a phone, not at 8x zoom.
+
+How the first use was checked: frame-to-frame change inside the mouth did not go up (4.31 to 4.21 and 3.34 to 3.28
+mean absolute change in the two zones), untouched frames matched the source at 45 dB PSNR, the audio splice has no
+click, and the close-ups were compared before and after, both from the raw frames and from the encoded file.
 
 ## How Claude is used (the middleware)
 
@@ -153,13 +193,15 @@ Paid video calls always ask first (or need `--yes`) and refuse to run non-intera
 
 ## What is verified and what is not
 
-**Tested:** `python -m unittest discover -s tests` runs 19 tests against local mock servers, with no network and
+**Tested:** `python -m unittest discover -s tests` runs 27 tests against local mock servers, with no network and
 no spend, and never reads your real `.env`. They cover the Claude trim loop, polling and download, the exact
 request payloads, the spend gate, that a paid job is submitted once and collected again after a dropped
 connection instead of being bought twice, the audio-rejection path, voice lookup, that no key is written to disk, the
 origin allowlist, cue routing, caption timing, the split screen, the 1080x1920 output, and voice matching (the
 rebuilt voice's sound is checked to land where the video speaks, a laugh gives way when there is no room, and
-re-recording runs only when asked for and its takes are dropped when they fit worse).
+re-recording runs only when asked for and its takes are dropped when they fit worse). The post-production step has
+its own tests on synthetic frames (a crack filled, a stray speck removed, everything else left alone; the snow
+layer; the cut; the module importing without numpy), and `finish --source` is tested end to end.
 
 **Verified live (Dec 20, 2026):** the clips named under `previews/` are on the `workspace` branch only (`main` is code only), because they show the author's
 real face and a cloned voice.
@@ -188,17 +230,26 @@ real face and a cloned voice.
 
 **Rendered once (Dec 20, 2026, $2.376):** the full 30-second take of the new script ran end to end. Each world change
 (day to night, snow, the void, the rooftop returning) landed, and the speaker kept the reference photo's look through
-all of them. What that one take got wrong:
+all of them. What that one take got wrong, and what `retouch` did about it (`retouch.json`, `muse_edit.mp4` and
+`final_*_edit.mp4` in the run folder):
 
 - **Muse said "Lights out." twice.** The voice step matches one of the two, so in the rebuilt-voice cut the other one
-  was Muse's own voice. The finishing step does not follow a repeated line yet.
+  was Muse's own voice. The finishing step does not follow a repeated line yet. **Fixed in the edit:** the first
+  night shot (source frames 336 to 402, 2.79 s) is cut out, so there is one "Lights out." and the video is 27.2 s.
 - The world changed 0.4 to 0.8 seconds *before* the command words (night before "Lights out.", snow before
   "Let it snow."). The rooftop also dissolved back during the last line rather than on "again", and the last frame
-  does not match the first, so the loop is soft.
+  does not match the first, so the loop is soft. **Not fixed, except the snow:** the night still arrives 0.4 s
+  before "Lights out." and the loop is still soft. The video's own snow is faint until about 18.8 s of the source,
+  just after the line, so a sky-only flake layer now fades in around "Let it snow.".
 - Some frames draw one upper tooth right of centre chipped or missing, and a magenta flare patch sits on the hair
-  when the sun is near the head. Both can be repaired in post without a new render (see `HANDOFF.md`).
+  when the sun is near the head. The tooth is repaired in two places (7.75 to 9.0 s of the source and, at night,
+  21.75 to 23.0 s). Not repaired: the talking-mouth teeth at 9.0 to 9.9 s (too blurry to improve safely), brief spots
+  near 26.2 s and 29.5 s, and the hair flare. See `HANDOFF.md`.
 - Voice matching on the full render: 24 phrases were moved (75% to 140% speed) and every line measured within
-  0.25s of the video's own speech, apart from the repeated line above.
+  0.25s of the video's own speech, apart from the repeated line above. On the edited video the worst is again 0.25s,
+  on "Let it snow.", the line with the lowest match score. A loudness check of that line put the voice within 0.02s
+  of the video's own speech, so the flag may be the measurement rather than the sync. Check it by eye;
+  `final_native_edit.mp4` is the safe cut.
 
 **Not verified yet:**
 
@@ -258,9 +309,10 @@ vlogkit/cartesia.py  voices, text-to-speech, speech-to-text
 vlogkit/muse.py      submit / poll / download
 vlogkit/align.py     word timing, captions, split-screen timing, fitting the voice to the lips
 vlogkit/media.py     ffmpeg: voice assembly and rebuilding, sound mix, phone masters, captions
+vlogkit/retouch.py   post-production repair: tooth zones, a cut, a snow layer (optional numpy + opencv-python)
 vlogkit/pipeline.py  the steps
 tests/               mock servers + tests            examples/   house plan + prompt
 HANDOFF.md           state of the hero render and what to fix next (workspace branch)
-retouch-prototypes/  scratch scripts for the tooth fix; need numpy + opencv-python (workspace branch)
+retouch-prototypes/  the scratch scripts it grew out of (contact sheets, close-ups); need numpy + opencv-python (workspace branch)
 inputs/ runs/ previews/   the author's photo, renders and clips (workspace branch only)
 ```
