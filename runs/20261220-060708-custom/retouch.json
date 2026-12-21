@@ -2,17 +2,18 @@
   "_note": "Hand-built for this render (frame numbers refer to muse_raw.mp4, 24 fps). zones: head-locked tooth repair. cut: frames 336-402 removed (the first night shot with its repeated 'Lights out.' and dead air); the join lands on a closed-mouth frame 0.4 s before the second 'Lights out.'. snow: a fine flake layer over the sky only, starting with 'Let it snow.'.",
   "zones": [
     {
-      "ref": 204, "k0": 186, "k1": 216, "box": [270, 440, 460, 610],
+      "ref": 204, "k0": 185, "k1": 217, "box": [270, 440, 460, 610],
       "win": [404, 626, 458, 676],
       "wide": [412, 640, 449, 662], "notch": [414, 646, 430, 662], "odd": [421.5, 640, 449, 662], "smooth": [418, 640, 449, 662],
-      "shade": 0.82, "shade_x": 428.0
+      "gap": 15, "st": 3.5, "shade": 1.0, "bridge_vote": 0.25
     },
     {
-      "ref": 535, "k0": 522, "k1": 552, "box": [280, 470, 430, 610],
+      "ref": 535, "k0": 486, "k1": 562, "box": [280, 470, 430, 610],
       "win": [352, 622, 410, 654],
-      "wide": [372, 632, 396, 645], "notch": [372, 633, 385, 646], "odd": [382, 632, 396, 645], "smooth": [380, 632, 396, 644],
-      "a_max": 20.0, "l_min": 19.0, "b_min": 14.0, "lip_a": 22.0, "dark_l": 14.0,
-      "shade": 0.8, "shade_x": 383.0
+      "wide": [364, 632, 396, 645], "notch": [372, 633, 385, 646], "odd": [382, 632, 396, 645], "smooth": [380, 632, 396, 644],
+      "a_max": 21.0, "l_min": 14.0, "b_min": 8.0, "lip_a": 22.0, "dark_l": 14.0,
+      "gap": 15, "st": 5.0, "shade": 0.92, "shade_x": 383.0, "shade_w": 2.5, "temporal": 4, "bridge_vote": 0.25,
+      "fill": [375, 641, 387, 646], "fill_frames": [486, 526]
     }
   ],
   "cut": {"from": 336, "to": 403, "fade": 0.12},

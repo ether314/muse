@@ -18,10 +18,14 @@ DEFAULTS = {
     "a_max": 22.0, "l_min": 24.0, "b_min": -99.0,     # Lab limits of a tooth pixel
     "lip_a": 30.0, "dark_l": 18.0,                    # lip if a* above this; dark cavity if L* below this
     "rc": 2.5, "ro": 2.0, "rn": 3.5,                  # closing, opening and notch-bridging radii (px)
+    "gap": 0.0,                                       # widest gap (px) bridged row by row inside the notch rectangle; 0 = off
+    "bridge_vote": 0.0,                               # inside the notch rectangle, the share of the +-temporal frames that keeps a pixel; 0 = majority
     "sig": 1.0, "feather": 0.7,                       # silhouette blur and blend feather (px)
     "st": 2.5, "sd": 1.8, "ss": 1.1, "ws": 0.85,      # tooth / cavity colour spread, surface smoothing and its weight
-    "shade": 0.82, "shade_x": 0.0,                    # bridged pixels left of shade_x are shaded by this factor
+    "shade": 0.82, "shade_x": 0.0, "shade_w": 0.0,    # bridged pixels left of shade_x get this factor; shade_w = ramp half-width (0 = step)
     "temporal": 2, "ramp": 3,                         # silhouette window (+- frames) and fade-in/out frames
+    "fill": None, "fill_frames": None,                # [x0, y0, x1, y1] painted with tooth colour wherever it is neither tooth nor lip,
+                                                      # during frames [first, last] (fading in and out over `ramp` frames); None = off
 }
 REQUIRED = ("ref", "k0", "k1", "box", "win", "wide", "notch", "odd", "smooth")
 
@@ -129,17 +133,36 @@ def _classify(patch, z):
     return lip, tooth, dark
 
 
-def _silhouette(tooth, z):
-    """A clean tooth outline: gaps closed, spikes opened away, holes filled, edge softened."""
+def _hline(width):
+    """A one-pixel-high line that bridges horizontal gaps up to `width` px."""
+    cv2, _ = _libs()
+    n = max(1, int(round(width * SS / 2.0)))
+    return cv2.getStructuringElement(cv2.MORPH_RECT, (2 * n + 1, 1))
+
+
+def _silhouette(tooth, z, bridging=True):
+    """A clean tooth outline: gaps closed, spikes opened away, holes filled, edge softened.
+
+    Inside the notch rectangle a gap between two teeth is bridged twice over: with a disc (rn) and, when
+    `gap` is set, row by row, so the bridge runs down to the incisal edge instead of stopping in an arch.
+    The part kept is the one that overlaps the odd-tooth rectangle most, so a neighbouring tooth that
+    reaches into the window cannot win just by being bigger.  bridging=False leaves the bridge out."""
     cv2, np = _libs()
     m = (tooth & _rect(z, z["wide"])).astype(np.uint8)
     base = cv2.morphologyEx(m, cv2.MORPH_CLOSE, _se(z["rc"]))
-    bridge = cv2.morphologyEx(m, cv2.MORPH_CLOSE, _se(z["rn"]))
-    m = base | (bridge & _rect(z, z["notch"]).astype(np.uint8))
+    if bridging:
+        bridge = cv2.morphologyEx(m, cv2.MORPH_CLOSE, _se(z["rn"]))
+        if z["gap"] > 0:
+            bridge = bridge | cv2.morphologyEx(m, cv2.MORPH_CLOSE, _hline(z["gap"]))
+        m = base | (bridge & _rect(z, z["notch"]).astype(np.uint8))
+    else:
+        m = base
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, _se(z["ro"]))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     if n > 1:
-        m = (lab == 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
+        inside = np.bincount(lab[_rect(z, z["odd"])], minlength=n)[1:]
+        best = int(np.argmax(inside)) if inside.max() > 0 else int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+        m = (lab == 1 + best).astype(np.uint8)
     inv = (1 - m).astype(np.uint8)
     h, w = m.shape
     cv2.floodFill(inv, np.zeros((h + 2, w + 2), np.uint8), (0, 0), 2)
@@ -156,8 +179,22 @@ def _spread(f, mask, sigma):
     return num / np.maximum(den[..., None], 1e-3), den
 
 
-def _overlay(patch, tooth, dark, lip, S, z):
-    """Premultiplied replacement colour and alpha in window coordinates, layered smooth -> add -> remove."""
+def _fill_strength(k, z):
+    """How strongly the fill rectangle applies in frame k: 0 outside fill_frames, fading in and out over `ramp` frames."""
+    if not z["fill"]:
+        return 0.0
+    if z["fill_frames"] is None:
+        return 1.0
+    a, b = z["fill_frames"]
+    if k < a or k > b:
+        return 0.0
+    return min(1.0, (min(k - a, b - k) + 1) / float(max(1, z["ramp"])))
+
+
+def _overlay(patch, tooth, dark, lip, S, z, fill=0.0):
+    """Premultiplied replacement colour and alpha in window coordinates, layered smooth -> add -> remove.
+    `fill` (0..1) is how strongly the zone's fill rectangle is painted: it covers a dark slot that has no
+    classifiable tooth on its far side, so nothing could be bridged to."""
     cv2, np = _libs()
     f = patch.astype(np.float32)
     roi_a, roi_r, roi_s = _rect(z, z["wide"]), _rect(z, z["odd"]), _rect(z, z["smooth"])
@@ -166,7 +203,11 @@ def _overlay(patch, tooth, dark, lip, S, z):
     dcol, dden = _spread(f, dark, z["sd"] * SS)
     X0 = z["win"][0]
     gx = X0 + (np.arange(patch.shape[1]) + 0.5) / SS
-    shade = np.where(gx[None, :] < z["shade_x"], z["shade"], 1.0).astype(np.float32)[..., None]
+    if z["shade_w"] > 0:    # a smooth ramp, so a wide bridge does not show a seam where the shading changes
+        t = np.clip((z["shade_x"] + z["shade_w"] - gx) / (2.0 * z["shade_w"]), 0.0, 1.0)
+        shade = (1.0 + (z["shade"] - 1.0) * t * t * (3 - 2 * t)).astype(np.float32)[None, :, None]
+    else:
+        shade = np.where(gx[None, :] < z["shade_x"], z["shade"], 1.0).astype(np.float32)[..., None]
     add = S & ~tooth & ~lip & roi_a & (tden > 0.03)
     rem = tooth & ~S & roi_r
     sm = S & tooth & roi_s & (sden > 0.05)
@@ -175,6 +216,9 @@ def _overlay(patch, tooth, dark, lip, S, z):
         return np.clip(cv2.GaussianBlur(m.astype(np.float32), (0, 0), z["feather"] * SS), 0, 1)
 
     asm, aa = soft(sm) * z["ws"], soft(add)
+    if fill > 0:
+        paint = _rect(z, z["fill"]) & ~tooth & ~lip & (tden > 0.03)
+        aa = np.maximum(aa, soft(paint) * min(1.0, fill))
     ar = np.where(dden > 0.03, soft(rem), 0)
     P = scol * asm[..., None]
     A = asm.copy()
@@ -199,6 +243,35 @@ def _to_frame(frame, Tk, P, A, z, strength):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+def _analyse(frames, T, ks, z):
+    """Per frame, in order: the mouth window, its lip / tooth / dark classes, its silhouette and, only when
+    bridge_vote is on, the silhouette without the bridge (to tell which pixels a bridge filled)."""
+    rows = []
+    for k in ks:
+        patch = _patch(frames[k], T[k], z)
+        lip, tooth, dark = _classify(patch, z)
+        rows.append((patch, lip, tooth, dark, _silhouette(tooth, z),
+                     _silhouette(tooth, z, bridging=False) if z["bridge_vote"] > 0 else None))
+    return rows
+
+
+def _vote(an, i, z):
+    """The silhouette to use for frame i: a majority vote over the neighbouring frames.  With bridge_vote, a pixel
+    that a bridge filled in some nearby frame, inside the notch rectangle, stays in the outline when that smaller
+    share of the frames had it.  A gap that is bridged in some frames then stays closed in all of them (a dim tooth
+    drops out of the classification now and then, while the gap itself hardly moves), but the outline of a tooth
+    that merely moved leaves no trail."""
+    _, np = _libs()
+    lo, hi = max(0, i - z["temporal"]), min(len(an), i + z["temporal"] + 1)
+    near = an[lo:hi]
+    share = np.mean([a[4] for a in near], axis=0)
+    S = share > 0.5
+    if z["bridge_vote"] > 0:
+        filled = np.max([a[4] - a[5] for a in near], axis=0) > 0.5
+        S = S | ((share > z["bridge_vote"]) & filled & _rect(z, z["notch"]))
+    return S
+
+
 def repair_zone(frames: dict, zone: dict, T: dict | None = None) -> dict:
     """Repair one zone.  frames maps frame index -> BGR image and must cover zone k0..k1.
     Returns {k: repaired frame} for k0..k1 (frames outside the fade-in/out are fully repaired)."""
@@ -211,17 +284,11 @@ def repair_zone(frames: dict, zone: dict, T: dict | None = None) -> dict:
     if T is None:
         grays = {k: cv2.cvtColor(frames[k], cv2.COLOR_BGR2GRAY) for k in ks}
         T = head_chain(grays, z["ref"], z["k0"], z["k1"], tuple(z["box"]))
-    an = {}
-    for k in ks:
-        patch = _patch(frames[k], T[k], z)
-        lip, tooth, dark = _classify(patch, z)
-        an[k] = (patch, lip, tooth, dark, _silhouette(tooth, z))
+    an = _analyse(frames, T, ks, z)
     out = {}
     for i, k in enumerate(ks):
-        lo, hi = max(0, i - z["temporal"]), min(len(ks), i + z["temporal"] + 1)
-        S = np.mean([an[ks[j]][4] for j in range(lo, hi)], axis=0) > 0.5
-        patch, lip, tooth, dark, _ = an[k]
-        P, A = _overlay(patch, tooth, dark, lip, S, z)
+        patch, lip, tooth, dark = an[i][:4]
+        P, A = _overlay(patch, tooth, dark, lip, _vote(an, i, z), z, fill=_fill_strength(k, z))
         strength = min(1.0, (min(i, len(ks) - 1 - i) + 1) / float(max(1, z["ramp"])))
         out[k] = _to_frame(frames[k], T[k], P, A, z, strength)
     return out

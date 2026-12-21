@@ -85,5 +85,33 @@
     ],
     "fitted": true,
     "worst_lip_offset_s": 0.25
+  },
+  {
+    "at": "2026-12-20T19:54:22",
+    "step": "retouch",
+    "source": "muse_raw.mp4",
+    "out": "muse_edit.mp4",
+    "frames_in": 720,
+    "frames_out": 653,
+    "fps": 24.0,
+    "cut": [
+      336,
+      403
+    ],
+    "zones": 2,
+    "snow": true,
+    "width": 720,
+    "height": 1280
+  },
+  {
+    "at": "2026-12-20T19:56:30",
+    "step": "finish",
+    "source": "muse_edit.mp4",
+    "outputs": [
+      "final_native_edit.mp4",
+      "final_joe_edit.mp4"
+    ],
+    "fitted": true,
+    "worst_lip_offset_s": 0.25
   }
 ]

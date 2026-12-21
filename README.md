@@ -163,9 +163,16 @@ voice match and both cuts from it. Its outputs carry a tag taken from the file n
 - `zones`: tooth repair. Each zone gives a frame range (`k0` to `k1`), a reference frame (`ref`), a tracking `box`
   over the nose and cheeks (not the mouth), the mouth window `win`, and the rectangles `wide`, `notch`, `odd` and
   `smooth` around the bad tooth. The head is tracked rigidly and the mouth is read in head-locked coordinates. The
-  odd tooth's outline is cleaned up (gaps closed, spikes and stray specks removed, a dark notch partly bridged and
+  odd tooth's outline is cleaned up (gaps closed, spikes and stray specks removed, a dark notch bridged and
   shaded) and blended back with a short fade in and out. The Lab limits that tell a tooth from a lip or the dark of
   the mouth can be set per zone (`a_max`, `l_min`, ...); night footage needs different ones than daylight.
+  Optional keys for a dark V or slot between two teeth: `gap` (the widest gap in px that is bridged row by row inside
+  `notch`; the closing disc `rn` alone cannot span a gap over about 7 px), `bridge_vote` (inside `notch`, the share
+  of the +-`temporal` frames that keeps a bridged pixel, so a bridge stays closed in the frames where a dim tooth drops
+  out of the classification; 0 = plain majority), `shade_w` (a smooth shading ramp instead of a step at `shade_x`),
+  and `fill` with `fill_frames` (a rectangle in reference coordinates, painted with tooth colour wherever it is
+  neither tooth nor lip, in those frames only; for a slot with no classifiable tooth on its far side). The outline
+  that is kept is the part that overlaps the `odd` rectangle most, not the biggest one.
 - `cut`: `{"from": 336, "to": 403, "fade": 0.12}` removes frames 336 to 402 from the picture and the same stretch
   from the sound, with a short crossfade.
 - `snow`: a deterministic layer of fine falling flakes (`start`, `end`, `fade_in`, `fade_out`, `count`), shown only
@@ -179,6 +186,12 @@ watch, on a phone, not at 8x zoom.
 How the first use was checked: frame-to-frame change inside the mouth did not go up (4.31 to 4.21 and 3.34 to 3.28
 mean absolute change in the two zones), untouched frames matched the source at 45 dB PSNR, the audio splice has no
 click, and the close-ups were compared before and after, both from the raw frames and from the encoded file.
+
+The second pass removed the dark V or slot that was still left between the left tooth and the odd tooth (zone A,
+7.7 to 9.0 s of the source; zone C, 20.25 to 23.4 s, which is 17.5 to 20.6 s of the edit). It was checked the same way:
+mouth-window flicker did not rise (4.49 to 4.41 and 3.26 to 3.26 in the two windows, and inside the repaired rectangle
+5.37 to 5.04 and 3.49 to 3.28), every frame of the new cut stays within compression noise of the previous one (at
+least 41.8 dB PSNR, median 45.9 dB), and head-locked close-ups of the old and new cuts were compared at 1080x1920.
 
 ## How Claude is used (the middleware)
 
@@ -242,9 +255,9 @@ all of them. What that one take got wrong, and what `retouch` did about it (`ret
   before "Lights out." and the loop is still soft. The video's own snow is faint until about 18.8 s of the source,
   just after the line, so a sky-only flake layer now fades in around "Let it snow.".
 - Some frames draw one upper tooth right of centre chipped or missing, and a magenta flare patch sits on the hair
-  when the sun is near the head. The tooth is repaired in two places (7.75 to 9.0 s of the source and, at night,
-  21.75 to 23.0 s). Not repaired: the talking-mouth teeth at 9.0 to 9.9 s (too blurry to improve safely), brief spots
-  near 26.2 s and 29.5 s, and the hair flare. See `HANDOFF.md`.
+  when the sun is near the head. The tooth is repaired in two places (7.7 to 9.0 s of the source and, at night,
+  20.25 to 23.4 s), including the dark V between it and its neighbour. Not repaired: the talking-mouth teeth at 9.0
+  to 9.9 s (too blurry to improve safely), brief spots near 26.2 s and 29.5 s, and the hair flare. See `HANDOFF.md`.
 - Voice matching on the full render: 24 phrases were moved (75% to 140% speed) and every line measured within
   0.25s of the video's own speech, apart from the repeated line above. On the edited video the worst is again 0.25s,
   on "Let it snow.", the line with the lowest match score. A loudness check of that line put the voice within 0.02s

@@ -45,9 +45,12 @@ Rebuild it with:
 1. **The repeated "Lights out." and the dead air are cut.** Source frames 336 to 402 (14.0 to 16.79 s) are removed
    from picture and sound, with a 0.12 s audio crossfade. The day-to-night hard cut now lands on a closed-mouth night
    frame at 14.0 s, and the one remaining "Lights out." starts at 14.41 s.
-2. **Teeth, two zones.** Zone A: the ragged upper tooth right of centre, frames 186 to 216 (7.75 to 9.0 s). Zone C:
-   the night teeth with a black gap, frames 522 to 552 (21.75 to 23.0 s). Both use the head-locked repair in
-   `vlogkit/retouch.py`. Mouth flicker did not increase, and the repairs survive encoding.
+2. **Teeth, two zones, second pass.** Zone A: the ragged upper tooth right of centre, now frames 185 to 217 (7.7 to
+   9.0 s). Zone C: the night teeth with a black gap, now frames 486 to 562 (20.25 to 23.4 s of the source, 17.5 to
+   20.6 s of the edit). Both use the head-locked repair in `vlogkit/retouch.py`. The first pass left a dark V (day)
+   and slot (night) between the left tooth and the odd tooth; the second pass closes it (see the notes below). Mouth
+   flicker did not increase, and the repairs survive encoding. Frames 185 and 186 (the start of zone A) show a thin
+   pale edge at the odd tooth's right side for 1 to 2 frames; it is faded in over 3 frames to keep it small.
 3. **Snow.** The video's own snow is faint until about 18.8 s of the source, just after "Let it snow.". A sky-only
    layer of fine flakes fades in from 18.25 s to 22.9 s so the snow arrives with the line. It never falls on the
    speaker.
@@ -72,7 +75,18 @@ Rebuild it with:
 ## Notes on the tooth repair
 
 **Numbers for this dim footage** (OpenCV float Lab): lips a* about 31 to 40; teeth a* about 9 to 15 and L* about
-33 to 48; deep shadow L* under 13. Night footage needed `a_max 20, l_min 19, b_min 14, lip_a 22, dark_l 14`.
+33 to 48; deep shadow L* under 13. Night footage needed `a_max 20, l_min 19, b_min 14, lip_a 22, dark_l 14` for the
+bright frames and, to catch the dim odd tooth in the rest, `a_max 21, l_min 14, b_min 8, lip_a 22, dark_l 14`.
+
+**The "notch" is the V or slot between two teeth, not a chip.** After the first pass it survived because the closing
+disc (`rn`, 3.5 px) cannot span a 10 to 13 px gap; in zone C the left tooth lay outside the window, so there was
+nothing to bridge to; the biggest outline was chosen rather than the odd tooth's; and the dim odd tooth failed the
+tooth test in the top rows. The second pass added `gap` (row-by-row bridge inside `notch`), the outline kept being
+the one that overlaps `odd`, `bridge_vote` (a bridge seen in a quarter of the nearby frames stays closed in all of
+them), `shade_w` (a smooth shading ramp, so a wide bridge shows no seam) and, for frames 488 to 521 where the odd
+tooth is too dim to classify at all, a `fill` rectangle painted with the left tooth's colour. Run
+`retouch-prototypes/charmap.py` to see the class of every pixel of the mouth window and why a frame fails before you
+change thresholds (the scripts there read the hero run's folder; edit `RUN` or the path for another take).
 
 **What worked:** a rigid head tracker (Lucas-Kanade points plus RANSAC `estimateAffinePartial2D` on a box that
 excludes the mouth, chained forward and backward from a reference frame), then the mouth read in head-locked
@@ -90,11 +104,16 @@ and a first outline smoothing that left the black V gap and thin pale slivers in
 | `crops.py VIDEO OUT.jpg COLSxROWS W H ZOOM t:cx:cy ...` | zoomed crops at chosen times and centers |
 | `stab_view.py` | head-stabilized close-ups (env `REF K0 K1 BOX WIN Z COLS`) |
 | `words.py RUN` | what the render says and when, next to the voice track and how Joe's voice was fitted (put the repo root on `PYTHONPATH`; it imports `vlogkit`) |
+| `charmap.py ZONE 'JSON' x0 y0 x1 y1 frame ..` | per-pixel classes (tooth, to-be-filled, dark, lip) and fill alpha of the mouth window, with zone overrides as JSON |
+| `tooth_sheet.py ZONE 'JSON' OUT.jpg frame ..` | raw above repaired for many frames (env `RS` scale, `COLS`), in memory, no encoding |
+| `change_survey.py ZONE 'JSON'` | how many pixels the repair changes in each frame of a zone (finds where it acts, and false hits) |
+| `flicker.py` | frame-to-frame change inside the mouth window, raw against `muse_edit.mp4`, per zone |
 | `headtrack.py`, `toothfix.py`, `toothfix_view.py` | the first tracker and repair, now in `vlogkit/retouch.py` |
 | `track.py`, `survey.py`, `zoom5.py`, `zoomrel.py`, `kmeans_test.py`, `tooth.py`, `tooth_preview.py` | older experiments, kept for reference |
 
 ## What to do next
 
-Ask the owner what they want from the list under "Still open". Nothing there needs a Muse call except a better loop.
+The tooth notch fix (second pass) is in the working tree and not yet committed; its compressed copies were sent to
+the owner. Ask the owner what they want from the list under "Still open". Nothing there needs a Muse call except a better loop.
 Compressed copies of both edited cuts (about 24 MB each; the full-quality files are about 45 MB) were shared in the
 conversation and are not in this repository.
